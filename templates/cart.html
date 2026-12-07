@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My Cart</h1>
+{% if cart['items'] %}
+<div class="twocol">
+  <div>
+    {% for item in cart['items'] %}
+    <div class="cartrow">
+      <div class="mini">{% if item.product.image %}<img src="{{ url_for('static', filename='uploads/' ~ item.product.image) }}" alt="">{% else %}{{ item.product|pic_emoji }}{% endif %}</div>
+      <div class="grow">
+        <a href="{{ url_for('product_detail', product_id=item.product.id) }}"><b>{{ item.product.name }}</b></a>
+        <p class="price">{{ item.product.price|inr }}
+          {% if item.product.mrp and item.product.mrp > item.product.price %}<span class="mrp">{{ item.product.mrp|inr }}</span>{% endif %}</p>
+        {% if item.product.stock < item.quantity %}
+        <p class="lowstock">{% if item.product.stock <= 0 %}Out of stock - please remove it{% else %}Only {{ item.product.stock }} left - reduce the quantity{% endif %}</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('cart_update', product_id=item.product.id) }}" class="inline">
+          <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" class="qty">
+          <button class="btn light" type="submit">Update</button>
+        </form>
+      </div>
+      <div class="right"><b>{{ item.subtotal|inr }}</b>
+        <form method="post" action="{{ url_for('cart_remove', product_id=item.product.id) }}">
+          <button class="btn danger" type="submit">Remove</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="summary">
+    <h3>Price details</h3>
+    <form method="post" action="{{ url_for('cart_coupon') }}" class="inline">
+      {% if cart['coupon'] %}
+        <span class="off">Coupon {{ cart['coupon'] }} applied</span>
+        <button class="btn light" name="remove" value="1" type="submit">Remove</button>
+      {% else %}
+        <input name="code" placeholder="Coupon code">
+        <button class="btn light" type="submit">Apply</button>
+      {% endif %}
+    </form>
+    <p class="muted small">Try WELCOME10 or SAVE20</p>
+    <table class="sum">
+      <tr><td>Subtotal</td><td>{{ cart['subtotal']|inr }}</td></tr>
+      {% if cart['discount'] %}<tr class="green"><td>Coupon discount</td><td>- {{ cart['discount']|inr }}</td></tr>{% endif %}
+      <tr><td>Delivery</td><td>{% if cart['delivery'] %}{{ cart['delivery']|inr }}{% else %}<span class="off">FREE</span>{% endif %}</td></tr>
+      <tr class="grand"><td>Total</td><td>{{ cart['total']|inr }}</td></tr>
+    </table>
+    <a class="btn buy wide" href="{{ url_for('checkout') }}">Place order</a>
+  </div>
+</div>
+{% else %}<p>Your cart is empty. <a href="{{ url_for('index') }}">Start shopping</a></p>{% endif %}
+{% endblock %}

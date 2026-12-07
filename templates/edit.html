@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('admin') }}">&larr; Back to admin</a></p>
+<h1>Edit product details</h1>
+<form method="post" class="form wideform" enctype="multipart/form-data">
+  <label>Name <input name="name" value="{{ product.name }}" required></label>
+  <label>Brand <input name="brand" value="{{ product.brand or '' }}"></label>
+  <label>Category <input name="category" value="{{ product.category }}"></label>
+  <label>Description <textarea name="description" rows="3">{{ product.description or '' }}</textarea></label>
+  <label>Highlights (one per line) <textarea name="highlights" rows="4">{{ product.highlights or '' }}</textarea></label>
+  <label>Specifications (one per line, written as Key: Value) <textarea name="specs" rows="6" class="mono">{{ product.specs or '' }}</textarea></label>
+  
+  <label>Emoji picture (shown when there is no photo) <input name="emoji" value="{{ product.emoji or '' }}" maxlength="4"></label>
+  <label>Replace photo (optional) <input type="file" name="image" accept="image/*"></label>
+  <label>Or paste a picture link (https://...) <input name="image_url" placeholder="Web address of a picture you are allowed to use"></label>
+  <p class="small muted"><a href="https://www.google.com/search?tbm=isch&q={{ product|photo_query|urlencode }}" target="_blank" rel="noopener">Search Google Images for this product</a></p>
+  <button class="btn" type="submit">Save details</button>
+</form>
+{% endblock %}

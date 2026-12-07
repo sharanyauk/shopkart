@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Checkout</h1>
+<div class="twocol">
+  <form method="post" class="form">
+    <label>Delivery address <textarea name="address" rows="4" placeholder="House no, street, city, PIN code" required></textarea></label>
+    <p><b>Payment method</b></p>
+    <label class="radio"><input type="radio" name="payment_method" value="cod" checked> Cash on delivery</label>
+    {% if online_enabled %}
+    <label class="radio"><input type="radio" name="payment_method" value="online"> Pay online (UPI, cards, netbanking)</label>
+    {% else %}
+    <p class="muted small">Online payment will appear here once Razorpay keys are set.</p>
+    {% endif %}
+    <button class="btn buy" type="submit">Confirm order</button>
+  </form>
+  <div class="summary">
+    <h3>Order summary</h3>
+    {% for item in cart['items'] %}<p>{{ item.product.name }} x {{ item.quantity }} <span class="right">{{ item.subtotal|inr }}</span></p>{% endfor %}
+    <table class="sum">
+      <tr><td>Subtotal</td><td>{{ cart['subtotal']|inr }}</td></tr>
+      {% if cart['discount'] %}<tr class="green"><td>Discount ({{ cart['coupon'] }})</td><td>- {{ cart['discount']|inr }}</td></tr>{% endif %}
+      <tr><td>Delivery</td><td>{% if cart['delivery'] %}{{ cart['delivery']|inr }}{% else %}FREE{% endif %}</td></tr>
+      <tr class="grand"><td>Total</td><td>{{ cart['total']|inr }}</td></tr>
+    </table>
+  </div>
+</div>
+{% endblock %}

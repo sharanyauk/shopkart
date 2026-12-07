@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Add product photos - {{ shop_name }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('admin') }}">&larr; Back to admin</a></p>
+<h1>Add product photos</h1>
+<div class="form wideform">
+  <p><b>For each product you want a photo for:</b></p>
+  <ol class="small">
+    <li>Click <b>Google Images</b> on its row (it opens in a new tab).</li>
+    <li>Right-click a picture you like and choose <b>Save image as</b>.</li>
+    <li>Come back here, click <b>Choose file</b> on that row and pick the saved picture. No renaming needed.</li>
+    <li>When you have chosen all the pictures, click <b>Save photos</b> at the bottom.</li>
+  </ol>
+  <p class="small">
+    {% if only_missing %}Showing only products without a photo. <a href="{{ url_for('admin_photo_manager') }}">Show all products</a>
+    {% else %}<a href="{{ url_for('admin_photo_manager', missing=1) }}">Show only products without a photo</a>{% endif %}
+  </p>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="missing" value="{{ 1 if only_missing else 0 }}">
+  <div class="scroll"><table>
+    <tr><th>Product</th><th>Photo now</th><th>Find a picture</th><th>Choose the saved picture</th></tr>
+    {% for p in products %}
+    <tr>
+      <td><b>{{ p.name }}</b><br><span class="muted small">{{ p.brand or "" }} &middot; {{ p.category }}</span></td>
+      <td>{% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" class="adminthumb" alt="">{% else %}<span class="tag red">No photo</span>{% endif %}</td>
+      <td><a href="https://www.google.com/search?tbm=isch&q={{ p|photo_query|urlencode }}" target="_blank" rel="noopener">Google Images</a></td>
+      <td><input type="file" name="photo_{{ p.id }}" accept="image/*"></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">Every product has a photo. &#10003;</td></tr>
+    {% endfor %}
+  </table></div>
+  <button class="btn" type="submit">Save photos</button>
+</form>
+{% endblock %}

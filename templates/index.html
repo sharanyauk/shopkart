@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="listhead">
+  <h1>{% if q %}Results for "{{ q }}"{% elif category %}{{ category }}{% else %}All Products{% endif %}
+    <span class="muted">({{ products|length }} items)</span></h1>
+  <form method="get" class="sortform inline">
+    <input type="hidden" name="q" value="{{ q }}">
+    <input type="hidden" name="category" value="{{ category }}">
+    <label><input type="checkbox" name="instock" value="1" {% if instock %}checked{% endif %} onchange="this.form.submit()"> Hide out of stock</label>
+    <label>Sort by
+      <select name="sort" onchange="this.form.submit()">
+        {% for key, value in sorts.items() %}
+        <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ value[0] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </form>
+</div>
+{% if not products %}<p>No products found.</p>{% endif %}
+<div class="grid">
+  {% for p in products %}
+  <div class="card {% if p.stock <= 0 %}soldout{% endif %}">
+    <form method="post" action="{{ url_for('wishlist_toggle', product_id=p.id) }}" class="heart">
+      <button type="submit" title="Wishlist">{% if p.id in wished %}❤️{% else %}🤍{% endif %}</button>
+    </form>
+    {% if p.stock <= 0 %}<span class="ribbon">OUT OF STOCK</span>
+    {% elif p.stock < 10 %}<span class="lowtag">Only {{ p.stock }} left</span>{% endif %}
+    <a href="{{ url_for('product_detail', product_id=p.id) }}" class="thumb">
+      {% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">
+      {% else %}{{ p|pic_emoji }}{% endif %}
+    </a>
+    {% if p.brand %}<p class="brand-tag">{{ p.brand }}</p>{% endif %}
+    <h3><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+    {% if p.review_count %}
+      <p class="rating"><span class="stars">{{ p.avg_rating|stars }}</span> {{ "%.1f"|format(p.avg_rating) }} ({{ p.review_count }})</p>
+    {% else %}<p class="muted small">No reviews yet</p>{% endif %}
+    <p class="price">{{ p.price|inr }}
+      {% if p.mrp and p.mrp > p.price %}
+        <span class="mrp">{{ p.mrp|inr }}</span>
+        <span class="off">{{ ((p.mrp - p.price) / p.mrp * 100)|round|int }}% off</span>
+      {% endif %}
+    </p>
+    {% if p.stock > 0 %}
+      <form method="post" action="{{ url_for('cart_add', product_id=p.id) }}">
+        <button class="btn" type="submit">Add to cart</button>
+      </form>
+    {% else %}
+      <button class="btn disabled" type="button" disabled>Out of stock</button>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

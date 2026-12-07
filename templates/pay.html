@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Complete your payment</h1>
+<div class="form">
+  <p>Order #{{ order.id }} - amount to pay: <b>{{ order.total|inr }}</b></p>
+  <button id="pay-btn" class="btn buy" type="button">Pay {{ order.total|inr }}</button>
+  <p id="pay-msg" class="paynote muted">Secure payment by Razorpay. Your card details never reach this shop.</p>
+  <p><a href="{{ url_for('orders') }}">Pay later from My Orders</a></p>
+</div>
+
+<form id="verify-form" method="post" action="{{ url_for('payment_verify') }}">
+  <input type="hidden" name="razorpay_payment_id" id="f-payment">
+  <input type="hidden" name="razorpay_order_id" id="f-order">
+  <input type="hidden" name="razorpay_signature" id="f-signature">
+</form>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  var options = {
+    key: {{ key_id|tojson }},
+    amount: {{ amount|tojson }},
+    currency: "INR",
+    name: {{ shop_name|tojson }},
+    description: "Order #{{ order.id }}",
+    order_id: {{ order.razorpay_order_id|tojson }},
+    prefill: { name: {{ user.name|tojson }}, email: {{ user.email|tojson }} },
+    theme: { color: "#2874f0" },
+    handler: function (response) {
+      document.getElementById("f-payment").value = response.razorpay_payment_id;
+      document.getElementById("f-order").value = response.razorpay_order_id;
+      document.getElementById("f-signature").value = response.razorpay_signature;
+      document.getElementById("verify-form").submit();
+    },
+    modal: { ondismiss: function () {
+      document.getElementById("pay-msg").textContent = "Payment not completed. Click the Pay button to try again.";
+    } }
+  };
+  var rzp = new Razorpay(options);
+  rzp.on("payment.failed", function (resp) {
+    document.getElementById("pay-msg").textContent = "Payment failed: " + resp.error.description + ". You can try again.";
+  });
+  document.getElementById("pay-btn").onclick = function () { rzp.open(); };
+  window.addEventListener("load", function () { rzp.open(); });
+</script>
+{% endblock %}

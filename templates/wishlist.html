@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My Wishlist</h1>
+{% if not products %}<p>Nothing saved yet. <a href="{{ url_for('index') }}">Browse products</a></p>{% endif %}
+<div class="grid">
+  {% for p in products %}
+  <div class="card">
+    <a href="{{ url_for('product_detail', product_id=p.id) }}" class="thumb">
+      {% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">{% else %}{{ p|pic_emoji }}{% endif %}
+    </a>
+    <h3><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+    <p class="price">{{ p.price|inr }}</p>
+    {% if p.stock > 0 %}
+    <form method="post" action="{{ url_for('cart_add', product_id=p.id) }}"><button class="btn" type="submit">Add to cart</button></form>
+    {% else %}<p class="muted">Out of stock</p>{% endif %}
+    <form method="post" action="{{ url_for('wishlist_toggle', product_id=p.id) }}"><button class="btn light" type="submit">Remove</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

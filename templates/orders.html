@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My Orders</h1>
+{% for entry in orders %}
+{% set o = entry.order %}
+<div class="order">
+  <h3>Order #{{ o.id }} <span class="badge {{ o.status|lower }}">{{ o.status }}</span></h3>
+  <p class="muted">{{ o.created_at|ist }} | Deliver to: {{ o.address }}</p>
+  <p><a class="btn light" href="{{ url_for('track', order_id=o.id) }}">Track order</a>
+    {% if o.eta and o.status not in ['Delivered', 'Cancelled'] %}<span class="muted">Estimated delivery: {{ o.eta }}</span>{% endif %}</p>
+  {% if o.status == 'Cancelled' %}
+    <p class="lowstock">This order was cancelled.</p>
+  {% else %}
+    <div class="timeline">
+      {% for s in steps %}
+      <div class="step {% if steps.index(s) <= steps.index(o.status) %}done{% endif %}"><span class="dot"></span>{{ s }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <p>Payment: <b>{{ o.payment_method }}</b>
+    <span class="badge {% if o.payment_status == 'Paid' or o.payment_status == 'Refunded' %}delivered{% elif o.payment_status == 'Refund due' %}cancelled{% endif %}">{{ o.payment_status }}</span></p>
+  {% if o.payment_method == 'Online' and o.payment_status == 'Pending' and o.status != 'Cancelled' %}
+  <a class="btn buy" href="{{ url_for('pay', order_id=o.id) }}">Pay now</a>
+  {% endif %}
+  <ul>{% for it in entry.lines %}<li>{{ it.name }} x {{ it.quantity }} - {{ (it.price * it.quantity)|inr }}{% if o.status == 'Delivered' %} &middot; <a href="{{ url_for('product_detail', product_id=it.product_id) }}#reviews">Rate and review</a>{% endif %}</li>{% endfor %}</ul>
+  {% if o.discount %}<p class="green">Coupon {{ o.coupon }} saved you {{ o.discount|inr }}</p>{% endif %}
+  <p><b>Total paid: {{ o.total|inr }}</b></p>
+  {% if o.status == 'Placed' %}
+  <form method="post" action="{{ url_for('order_cancel', order_id=o.id) }}">
+    <button class="btn danger" type="submit">Cancel order</button></form>
+  {% endif %}
+</div>
+{% else %}<p>You have no orders yet. <a href="{{ url_for('index') }}">Start shopping</a></p>{% endfor %}
+{% endblock %}

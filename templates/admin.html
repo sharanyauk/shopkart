@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Admin Dashboard</h1>
+<div class="stats">
+  <div><b>{{ stats.products }}</b>Products</div>
+  <div><b>{{ stats.orders }}</b>Orders</div>
+  <div><b>{{ stats.customers }}</b>Customers</div>
+  <div><b>{{ stats.revenue|inr }}</b>Revenue</div>
+  <div class="warn"><b>{{ stats.out_of_stock }}</b>Out of stock</div>
+  <div><b>{{ stats.low_stock }}</b>Low stock</div>
+  <div class="warn"><b>{{ stats.no_photo }}</b>Without photo</div>
+</div>
+
+<h2>Add a product</h2>
+<form method="post" class="form" enctype="multipart/form-data">
+  <label>Name <input name="name" required></label>
+  <label>Description <textarea name="description" rows="2"></textarea></label>
+  <label>Category <input name="category" list="cats" placeholder="Electronics, Fashion, Home..." required></label>
+  <datalist id="cats">{% for c in cats %}<option value="{{ c }}">{% endfor %}</datalist>
+  <label>Brand <input name="brand"></label>
+  <label>Highlights (one per line) <textarea name="highlights" rows="3"></textarea></label>
+  <label>Specifications (one per line, like Colour: Black) <textarea name="specs" rows="3"></textarea></label>
+  <label>MRP / original price (₹) <input type="number" step="0.01" name="mrp"></label>
+  <label>Selling price (₹) <input type="number" step="0.01" name="price" required></label>
+  <label>Stock <input type="number" name="stock" value="10" required></label>
+  <label>Product photo (optional) <input type="file" name="image" accept="image/*"></label>
+  <label>Or a picture link (https://...) <input name="image_url" placeholder="Paste the address of a picture you are allowed to use"></label>
+  <label>Emoji picture (shown when there is no photo) <input name="emoji" maxlength="4" placeholder="for example 🎧"></label>
+  
+  <button class="btn" type="submit">Add product</button>
+</form>
+
+<h2>Realistic sample catalog</h2>
+<div class="form wideform">
+  <p class="muted small">Adds 17 ready-made products with brand, highlights and specifications. You can also add made-up demo reviews, but a real shop should only show reviews from real buyers.
+    Products that already exist are skipped. <b>Delete the sample reviews before you open your shop to real customers.</b></p>
+  <div class="inline">
+    <form method="post" action="{{ url_for('admin_catalog') }}"><button class="btn" type="submit" name="reviews" value="0">Add products only</button></form>
+    <form method="post" action="{{ url_for('admin_catalog') }}"><button class="btn light" type="submit" name="reviews" value="1">Add products with demo reviews</button></form>
+    <form method="post" action="{{ url_for('admin_delete_sample_reviews') }}"><button class="btn danger" type="submit">Delete all demo reviews</button></form>
+  </div>
+</div>
+
+<h2>Add many products at once</h2>
+<form method="post" action="{{ url_for('admin_bulk') }}" class="form wideform">
+  <p class="muted small">One product per line: <b>Name | Brand | Category | MRP | Price | Stock | Description</b>.
+    The description is optional. Lines starting with # are ignored. Names that already exist are skipped.
+    Edit the sample list below or paste your own, then click Import.</p>
+  <textarea name="items" rows="10" class="mono">{{ sample_items }}</textarea>
+  <button class="btn" type="submit">Import products</button>
+</form>
+
+<h2>Add product photos</h2>
+<div class="form wideform">
+  <p><b>How it works (about 2 minutes per product):</b></p>
+  <ol class="small">
+    <li>Click the blue button below. You will see one row per product.</li>
+    <li>On a row, click <b>Google Images</b>, right-click a picture and choose <b>Save image as</b>, then click <b>Choose file</b> on that row and pick it. <b>No renaming needed.</b></li>
+    <li>Click <b>Save photos</b> at the bottom of that page.</li>
+  </ol>
+  <p><a class="btn" href="{{ url_for('admin_photo_manager') }}">Add photos product by product</a></p>
+  <p class="muted small">Prefer not to save files? Right-click a picture, choose <b>Copy image address</b>, and paste the addresses into the "Paste many picture links" box further down.</p>
+</div>
+
+<h2>Upload product photos</h2>
+<form method="post" action="{{ url_for('admin_photos') }}" class="form wideform" enctype="multipart/form-data">
+  <p class="muted small">Save pictures from Google Images to your computer and upload them here.
+    Name each file after the product: either its number or the <b>photo file name</b> shown in the table below
+    (for example <b>12.jpg</b>). You can choose many files at once. Max 5 MB each; png, jpg, webp or gif.</p>
+  <input type="file" name="photos" accept="image/*" multiple>
+  <button class="btn" type="submit">Upload photos</button>
+</form>
+
+<h2>Paste many picture links</h2>
+<form method="post" action="{{ url_for('admin_photo_links') }}" class="form wideform">
+  <p class="muted small">One per line, written as <b>product number | picture link</b>. For example:<br>
+    <span class="mono">12 | https://example.com/earbuds.jpg</span><br>
+    The shop downloads each picture and keeps its own copy. If a link says it is not a picture, save that picture as a file instead.</p>
+  <textarea name="links" rows="5" class="mono" placeholder="12 | https://..."></textarea>
+  <button class="btn" type="submit">Add photos from links</button>
+</form>
+
+<h2>Products</h2>
+<div class="scroll"><table>
+  <tr><th>Product</th><th>Category</th><th>MRP</th><th>Price</th><th>Stock</th><th></th><th></th></tr>
+  {% for p in products %}
+  <tr>
+    <form method="post" action="{{ url_for('admin_update', product_id=p.id) }}">
+    <td>{% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" class="adminthumb" alt="">{% else %}<span class="tag red">No photo</span>{% endif %}
+      {{ p.name }}<br><span class="muted small">photo file name: {{ p.id }}.jpg or {{ p.name|slug }}.jpg</span><br><span class="small"><a href="https://www.google.com/search?tbm=isch&q={{ p|photo_query|urlencode }}" target="_blank" rel="noopener">Search Google Images</a></span></td><td>{{ p.category }}</td>
+    <td><input name="mrp" type="number" step="0.01" value="{{ p.mrp or p.price }}" class="qty w90"></td>
+    <td><input name="price" type="number" step="0.01" value="{{ p.price }}" class="qty w90"></td>
+    <td><input name="stock" type="number" value="{{ p.stock }}" class="qty"> {% if p.stock <= 0 %}<span class="tag red">Out of stock</span>{% elif p.stock < 10 %}<span class="tag orange">Low</span>{% endif %}</td>
+    <td><button class="btn light" type="submit">Save</button></td>
+    </form>
+    <td><a class="btn light" href="{{ url_for('admin_edit', product_id=p.id) }}">Edit details</a></td>
+    <td><form method="post" action="{{ url_for('admin_delete', product_id=p.id) }}">
+      <button class="btn danger" type="submit">Delete</button></form></td>
+  </tr>
+  {% endfor %}
+</table></div>
+
+<h2>All orders</h2>
+<div class="scroll"><table>
+  <tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Change status</th></tr>
+  {% for o in orders %}
+  <tr>
+    <td><a href="{{ url_for('track', order_id=o.id) }}">#{{ o.id }}</a></td><td>{{ o.customer }}</td><td>{{ o.total|inr }}</td><td>{{ o.payment_method }}: {{ o.payment_status }}</td><td>{{ o.status }}</td>
+    <td>{% if o.status != 'Cancelled' %}
+      <form method="post" action="{{ url_for('admin_order_status', order_id=o.id) }}" class="inline">
+        <select name="status">{% for s in steps %}<option {% if s == o.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+        <input name="note" placeholder="Note (e.g. Reached Bengaluru hub)" class="notebox"> <input name="courier" placeholder="Courier" class="w90"> <input name="tracking_no" placeholder="Tracking no." class="w90"> <button class="btn" type="submit">Save</button></form>
+    {% else %}Cancelled by customer
+      {% if o.payment_status == 'Refund due' %}
+      <form method="post" action="{{ url_for('admin_refunded', order_id=o.id) }}">
+        <button class="btn danger" type="submit">Mark refunded</button></form>
+      <span class="muted small">Refund it in the Razorpay dashboard first.</span>
+      {% endif %}{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="6">No orders yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+shop.db
+static/uploads/*
+!static/uploads/.gitkeep
+.env

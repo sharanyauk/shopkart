@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Track order #{{ order.id }} - {{ shop_name }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="{{ url_for('orders') }}">&larr; My orders</a></p>
+<h1>Track order #{{ order.id }} <span class="badge {{ order.status|lower }}">{{ order.status }}</span></h1>
+<div class="twocol">
+  <div>
+    <div class="order">
+      {% if order.status == 'Cancelled' %}
+        <p class="lowstock">This order was cancelled.</p>
+      {% else %}
+        <div class="timeline">
+          {% for s in steps %}
+          <div class="step {% if steps.index(s) <= steps.index(order.status) %}done{% endif %}"><span class="dot"></span>{{ s }}</div>
+          {% endfor %}
+        </div>
+        {% if order.status != 'Delivered' and order.eta %}<p><b>Estimated delivery:</b> {{ order.eta }}</p>{% endif %}
+        {% if order.status == 'Delivered' %}<p class="green"><b>Delivered. Thank you for shopping with us!</b></p>{% endif %}
+      {% endif %}
+      {% if order.courier or order.tracking_no %}
+        <p><b>Courier:</b> {{ order.courier or "-" }}
+           {% if order.tracking_no %}| <b>Tracking number:</b> {{ order.tracking_no }}{% endif %}</p>
+      {% endif %}
+    </div>
+
+    <h3>Tracking history</h3>
+    <div class="events">
+      {% for e in events %}
+      <div class="event"><span class="dot2"></span>
+        <div><b>{{ e.status }}</b> <span class="muted small">{{ e.created_at|ist }}</span>
+          <p>{{ e.note }}</p></div></div>
+      {% else %}
+      <div class="event"><span class="dot2"></span>
+        <div><b>Placed</b> <span class="muted small">{{ order.created_at|ist }}</span><p>Order placed</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="summary">
+    <h3>Order details</h3>
+    {% for it in lines %}<p>{{ it.name }} x {{ it.quantity }} <span class="right">{{ (it.price * it.quantity)|inr }}</span></p>{% endfor %}
+    <p><b>Total: {{ order.total|inr }}</b></p>
+    <p class="muted small">Payment: {{ order.payment_method }} ({{ order.payment_status }})</p>
+    <p class="muted small">Deliver to: {{ order.address }}</p>
+  </div>
+</div>
+{% endblock %}

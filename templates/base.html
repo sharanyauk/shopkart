@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ shop_name }} - Online Shopping{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">🛍️ {{ shop_name }}</a>
+    <form class="search" action="{{ url_for('index') }}">
+      <input name="q" placeholder="Search for products, brands and more" value="{{ request.args.get('q', '') }}">
+      <button type="submit">Search</button>
+    </form>
+    <nav>
+      {% if session.user_id %}
+        <a href="{{ url_for('orders') }}">Orders</a>
+        <a href="{{ url_for('wishlist') }}">♡ Wishlist</a>
+        {% if session.is_admin %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+        <a href="{{ url_for('logout') }}">Logout ({{ session.user_name }})</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+        <a href="{{ url_for('register') }}">Sign up</a>
+      {% endif %}
+      <a href="{{ url_for('cart') }}">🛒 Cart ({{ cart_count }})</a>
+    </nav>
+  </header>
+  <div class="catbar">
+    <a href="{{ url_for('index') }}">All</a>
+    {% for c in categories %}<a href="{{ url_for('index', category=c) }}">{{ c }}</a>{% endfor %}
+  </div>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">{{ shop_name }} &copy; 2026 | Free delivery above {{ free_delivery_above|inr }}{% if has_pexels %} | Some photos provided by <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>{% endif %}</footer>
+</body>
+</html>
